@@ -122,8 +122,8 @@
 
   <script type="module">
     const STORAGE_URL = "tasks.json";
-    const TASKS_API = "/api/tasks";
-    const BRANCHES_API = "/api/branches";
+    const TASKS_API = "api/tasks"; // relative: works at / and under a preview path such as /proxy/8000/
+    const BRANCHES_API = "api/branches";
     const DEFAULT_BRANCH = "main";
 
     /**
