@@ -44,7 +44,9 @@
       margin-bottom: 1rem;
     }
     .controls label { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
-    #home-button {
+    #home-button,
+    #about-button,
+    #about-close {
       padding: 0.35rem 0.85rem;
       font: inherit;
       color: var(--text);
@@ -53,8 +55,25 @@
       border-radius: 0.4rem;
       cursor: pointer;
     }
-    #home-button:hover { border-color: var(--accent); color: var(--accent); }
-    #home-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #home-button:hover,
+    #about-button:hover,
+    #about-close:hover { border-color: var(--accent); color: var(--accent); }
+    #home-button:focus-visible,
+    #about-button:focus-visible,
+    #about-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #about-dialog {
+      max-width: 26rem;
+      padding: 1.25rem 1.4rem;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+    }
+    #about-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+    #about-dialog h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+    #about-dialog p { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.92rem; }
+    #about-dialog ul { margin: 0 0 1rem; padding-left: 1.1rem; color: var(--muted); font-size: 0.92rem; }
+    #about-dialog li { margin-bottom: 0.25rem; }
     .summary { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
     ul#task-list {
       list-style: none;
@@ -100,6 +119,7 @@
 
     <div class="controls">
       <button type="button" id="home-button" title="Reset to the default branch and show all tasks">Home</button>
+      <button type="button" id="about-button" title="Show information about this page">About</button>
       <label>
         Branch
         <select id="branch-select"></select>
@@ -119,6 +139,21 @@
       <p>This page needs JavaScript to display tasks. Use <code>python cli.py list</code> instead.</p>
     </noscript>
   </main>
+
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About Task Checklist</h2>
+    <p>
+      A read-only view of the tasks stored in <code>tasks.json</code> by the task
+      checklist CLI. Nothing here is saved back to the file.
+    </p>
+    <ul>
+      <li><strong>Home</strong> resets to the default branch and shows every task.</li>
+      <li><strong>Branch</strong> switches between the branches of the task repository.</li>
+      <li><strong>Show completed</strong> hides or reveals finished tasks.</li>
+    </ul>
+    <p>Command line equivalents: <code>python cli.py list</code>, <code>python cli.py add</code>.</p>
+    <button type="button" id="about-close">Close</button>
+  </dialog>
 
   <script type="module">
     const STORAGE_URL = "tasks.json";
@@ -206,6 +241,39 @@
     }
 
     /**
+     * Open the About dialog, or report that the element is missing.
+     * @returns {void}
+     */
+    function openAbout() {
+      const dialog = document.getElementById("about-dialog");
+      if (!dialog) {
+        const error = document.getElementById("error-state");
+        error.textContent = "About information is unavailable in this page.";
+        error.hidden = false;
+        return;
+      }
+      if (typeof dialog.showModal === "function") {
+        dialog.showModal();
+      } else {
+        // Older browsers without <dialog> support: keep the panel visible inline.
+        dialog.setAttribute("open", "");
+      }
+    }
+
+    /**
+     * Close the About dialog if it is open.
+     * @returns {void}
+     */
+    function closeAbout() {
+      const dialog = document.getElementById("about-dialog");
+      if (dialog && typeof dialog.close === "function" && dialog.open) {
+        dialog.close();
+      } else if (dialog) {
+        dialog.removeAttribute("open");
+      }
+    }
+
+    /**
      * Populate the branch selector and wire up change/refresh handlers.
      * @returns {Promise<void>} resolves once the initial branch has rendered.
      */
@@ -213,6 +281,9 @@
       const select = document.getElementById("branch-select");
       const toggle = document.getElementById("show-completed");
       const home = document.getElementById("home-button");
+      const about = document.getElementById("about-button");
+      const aboutClose = document.getElementById("about-close");
+      const aboutDialog = document.getElementById("about-dialog");
 
       let branches = [DEFAULT_BRANCH];
       try {
@@ -242,6 +313,20 @@
 
       select.addEventListener("change", () => loadBranch(select.value));
       toggle.addEventListener("change", () => render(currentTasks, toggle.checked));
+      if (about) {
+        about.addEventListener("click", openAbout);
+      }
+      if (aboutClose) {
+        aboutClose.addEventListener("click", closeAbout);
+      }
+      if (aboutDialog) {
+        // A click landing on the dialog element itself is a click on the backdrop.
+        aboutDialog.addEventListener("click", (event) => {
+          if (event.target === aboutDialog) {
+            closeAbout();
+          }
+        });
+      }
       home.addEventListener("click", () => {
         toggle.checked = true;
         const branch = branches.includes(DEFAULT_BRANCH) ? DEFAULT_BRANCH : branches[0];
