@@ -29,9 +29,12 @@ def format_tasks(tasks: list[Task]) -> str:
 
 def format_stats(stats: dict[str, int]) -> str:
     """Return a one-line summary of total, completed, pending and overdue counts."""
+    total = stats["total"]
+    done_pct = round(stats["completed"] / total * 100) if total else 0
     return (
-        f"Total: {stats['total']} | "
+        f"Total: {total} | "
         f"Completed: {stats['completed']} | "
         f"Pending: {stats['pending']} | "
-        f"Overdue: {stats['overdue']}"
+        f"Overdue: {stats['overdue']} | "
+        f"Done: {done_pct}%"
     )

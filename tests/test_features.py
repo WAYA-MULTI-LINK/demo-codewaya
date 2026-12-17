@@ -66,6 +66,19 @@ class TestTaskFeatures(unittest.TestCase):
         self.assertEqual(s["overdue"], 1)
         self.assertTrue(self.manager.get_task(a.id).is_overdue())
 
+    def test_format_stats_percentage(self):
+        from formatter import format_stats
+
+        self.assertEqual(
+            format_stats({"total": 5, "completed": 2, "pending": 3, "overdue": 0}),
+            "Total: 5 | Completed: 2 | Pending: 3 | Overdue: 0 | Done: 40%",
+        )
+        # Zero tasks must not divide by zero.
+        self.assertEqual(
+            format_stats({"total": 0, "completed": 0, "pending": 0, "overdue": 0}),
+            "Total: 0 | Completed: 0 | Pending: 0 | Overdue: 0 | Done: 0%",
+        )
+
     def test_backward_compatible_load(self):
         import json
 
